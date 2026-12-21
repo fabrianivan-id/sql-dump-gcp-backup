@@ -126,9 +126,14 @@ func main() {
 		_, err = io.Copy(outFile, proxyReader)
 		_ = proxyReader.Close()
 		_ = r.Close()
-		_ = outFile.Close()
+		if closeErr := outFile.Close(); err == nil {
+			err = closeErr
+		}
 
 		if err != nil {
+			// An unfinished bar would make p.Wait() block forever.
+			bar.Abort(false)
+			_ = os.Remove(filePath)
 			fmt.Printf("Failed to download %s: %v\n", name, err)
 		} else {
 			fmt.Printf("Downloaded %s successfully.\n", name)
